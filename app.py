@@ -175,7 +175,11 @@ def terminal(ws):
                 incoming = ""
 
             if incoming is None:
-                break
+                # simple-websocket returns None when the receive timeout expires.
+                # That is not a disconnect; keep the PTY session alive.
+                if not ws.connected:
+                    break
+                incoming = ""
 
             if incoming:
                 try:
