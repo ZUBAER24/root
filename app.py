@@ -95,7 +95,7 @@ ws.onopen = () => {
   ws.send(JSON.stringify({type:"resize",cols:term.cols,rows:term.rows}));
 };
 ws.onmessage = e => term.write(e.data);
-ws.onclose = () => { status.textContent = "Disconnected"; term.write("\\r\\n\\r\\n[Connection closed]\\r\\n"); };
+ws.onclose = () => { status.textContent = "Disconnected"; term.write("\r\n\r\n[Connection closed]\r\n"); };
 ws.onerror = () => { status.textContent = "Connection error"; };
 term.onData(data => { if(ws.readyState === WebSocket.OPEN) ws.send(data); });
 window.addEventListener("resize", () => {
@@ -103,7 +103,7 @@ window.addEventListener("resize", () => {
   if(ws.readyState === WebSocket.OPEN)
     ws.send(JSON.stringify({type:"resize",cols:term.cols,rows:term.rows}));
 });
-term.write("Starting your Python VPS Manager…\\r\\n");
+term.write("Starting your Python VPS Manager…\r\n");
 </script></body></html>
 """
 
@@ -134,9 +134,12 @@ def terminal(ws):
         return
 
     # Prevent another website from opening a terminal using your logged-in cookie.
+    from urllib.parse import urlparse
     origin = request.headers.get("Origin", "")
-    host = request.host
-    if origin not in (f"https://{host}", f"http://{host}"):
+    origin_host = (urlparse(origin).hostname or "").lower()
+    request_host = request.host.split(":")[0].lower()
+    if not origin_host or origin_host != request_host:
+        app.logger.warning("WebSocket origin rejected: %r vs %r", origin, request.host)
         ws.close()
         return
 
@@ -197,9 +200,10 @@ def terminal(ws):
                     break
                 ws.send(output.decode("utf-8", errors="replace"))
 
-    except (OSError, RuntimeError):
+    except Exception:
+        app.logger.exception("Web terminal WebSocket crashed")
         try:
-            ws.send("\r\n[Terminal process could not continue.]\r\n")
+            ws.send("\\r\\n[Terminal server error. Check Heroku logs.]\\r\\n")
         except Exception:
             pass
     finally:

@@ -18,3 +18,4 @@ IMPORTANT:
 - Heroku is not a full VPS. PRoot, package installation, networking and
   long-running processes may be restricted by the platform.
 - Keep xterm.js CDN access available in the browser.
+\nTroubleshooting: This build fixes JS newline escaping and Heroku host validation, and logs WebSocket exceptions. If it disconnects, inspect Heroku Dashboard > More > View logs.\n
